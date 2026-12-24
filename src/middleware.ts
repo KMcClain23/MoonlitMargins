@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSessionFromRequest } from "@/lib/adminAuth";
 import { sectionForPath } from "@/lib/adminSections";
 import { getMemberSessionFromRequest } from "@/lib/memberAuth";
+import { HIDDEN_PAGE_HTML, isHiddenPublicPath } from "@/lib/siteVisibility";
 
 // Routes that issue a session rather than requiring one -- all must stay
 // reachable without auth, the same way /api/admin/login always has.
@@ -24,6 +25,18 @@ const PORTAL_AUTH_BYPASS_PATHS = ["/portal/login", "/portal/setup"];
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // Public site switched off -- see siteVisibility.ts.
+  if (isHiddenPublicPath(pathname)) {
+    const headers = { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store" };
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "Not available" }, { status: 404, headers });
+    }
+    return new NextResponse(HIDDEN_PAGE_HTML, {
+      status: 404,
+      headers: { ...headers, "Content-Type": "text/html; charset=utf-8" },
+    });
+  }
 
   // Member portal route protection -- entirely separate from the admin
   // logic below (own session cookie, own bypass list, own redirect target).
@@ -119,6 +132,8 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/admin/:path*", "/portal/:path*"],
+  // Everything except build assets and brand images (which the admin and
+  // portal pages use), so the public-site switch covers every public route.
+  matcher: ["/((?!_next/static|_next/image|brand/).*)"],
   runtime: "nodejs",
 };

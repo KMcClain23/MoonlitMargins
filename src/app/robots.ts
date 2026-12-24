@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { absoluteUrl } from "@/lib/seo";
+import { PUBLIC_SITE_HIDDEN } from "@/lib/siteVisibility";
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -8,6 +9,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: ["/admin", "/api"],
     },
-    sitemap: absoluteUrl("/sitemap.xml"),
+    sitemap: PUBLIC_SITE_HIDDEN ? undefined : absoluteUrl("/sitemap.xml"),
   };
 }
